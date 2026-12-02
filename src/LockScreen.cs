@@ -308,7 +308,7 @@ namespace CandadoApp
                 }
                 else
                 {
-                    using (LinearGradientBrush brush = new LinearGradientBrush(ClientRectangle, Color.FromArgb(24, 25, 33), Color.FromArgb(44, 40, 66), 60f))
+                    using (LinearGradientBrush brush = new LinearGradientBrush(ClientRectangle, Theme.LockFrom, Theme.LockTo, 60f))
                         g.FillRectangle(brush, ClientRectangle);
                 }
             }

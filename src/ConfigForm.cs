@@ -690,6 +690,55 @@ namespace CandadoApp
 
             ToggleSwitch startup = Toggle("Iniciar con Windows", Startup.IsEnabled(), Startup.Set);
             FullRow(startup);
+
+            // Colores de la interfaz: fondo y tono de acento (el lila original).
+            rowY += 6;
+            RoundButton background = ThemeSwatch(settings.ThemeBackground, Theme.DefaultWindow, v => settings.ThemeBackground = v);
+            Title("Color de fondo", rowY);
+            page.Controls.Add(background);
+            rowY += RowHeight;
+
+            RoundButton accent = ThemeSwatch(settings.ThemeAccent, Theme.DefaultAccent, v => settings.ThemeAccent = v);
+            Title("Color de acento", rowY);
+            page.Controls.Add(accent);
+            RoundButton reset = new RoundButton { Text = "Restablecer colores", Fill = Theme.Field, Font = Font, Bounds = new Rectangle(FieldLeft + 92, rowY, 190, 38) };
+            reset.Click += delegate
+            {
+                settings.ThemeBackground = 0;
+                settings.ThemeAccent = 0;
+                background.Fill = Theme.DefaultWindow;
+                accent.Fill = Theme.DefaultAccent;
+                ApplyTheme();
+            };
+            page.Controls.Add(reset);
+            rowY += RowHeight;
+        }
+
+        private RoundButton ThemeSwatch(int value, Color fallback, Action<int> apply)
+        {
+            RoundButton button = new RoundButton
+            {
+                Fill = value == 0 ? fallback : Color.FromArgb(255, Color.FromArgb(value)),
+                Tag = Theme.NoRecolor,
+                Bounds = new Rectangle(FieldLeft, rowY, 80, 38)
+            };
+            button.Click += delegate
+            {
+                colorDialog.Color = button.Fill;
+                if (colorDialog.ShowDialog(this) != DialogResult.OK)
+                    return;
+                button.Fill = colorDialog.Color;
+                apply(colorDialog.Color.ToArgb());
+                ApplyTheme();
+            };
+            return button;
+        }
+
+        private void ApplyTheme()
+        {
+            Theme.Recolor(this, Theme.Apply(settings.ThemeBackground, settings.ThemeAccent));
+            Invalidate(true);
+            Changed();
         }
 
         private void OnHotkeyKeyDown(object sender, KeyEventArgs e)
@@ -788,6 +837,7 @@ namespace CandadoApp
             RoundButton button = new RoundButton
             {
                 Fill = Color.FromArgb(255, Color.FromArgb(value)),
+                Tag = Theme.NoRecolor,
                 Bounds = new Rectangle(x, rowY, 80, 38)
             };
             button.Click += delegate

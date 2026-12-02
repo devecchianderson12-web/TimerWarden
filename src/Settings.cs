@@ -62,6 +62,10 @@ namespace CandadoApp
         public bool ProtectionEnabled = true;
         public bool AllowClose = true;     // muestra la X para cerrar sin la contraseña
 
+        // --- Colores de la interfaz (0 = los originales) ---
+        public int ThemeBackground = 0;
+        public int ThemeAccent = 0;
+
         // --- Compartido por ambos bloqueos ---
         public string LockImage = "";
         public string PasswordSalt = "";

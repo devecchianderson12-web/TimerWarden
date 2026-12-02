@@ -35,16 +35,21 @@ namespace CandadoApp
                     try { created = mutex.WaitOne(TimeSpan.FromSeconds(12)); }
                     catch (AbandonedMutexException) { created = true; }
                 }
+                // Solo se abre la ventana si la abrió el usuario: nunca al arrancar Windows (aunque Windows lo lance
+                // dos veces por tener más de un acceso de inicio, el segundo tampoco debe abrirla).
+                bool openConfig = !args.Contains(BackgroundArgument) && !args.Contains(UpdateRestartArgument) && !JustLoggedOn();
                 if (!created)
                 {
-                    Native.AllowSetForegroundWindow(Native.ASFW_ANY);
-                    openSignal.Set();
+                    if (openConfig)
+                    {
+                        Native.AllowSetForegroundWindow(Native.ASFW_ANY);
+                        openSignal.Set();
+                    }
                     return;
                 }
 
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                bool openConfig = !args.Contains(BackgroundArgument) && !args.Contains(UpdateRestartArgument) && !JustLoggedOn();
                 Application.Run(new TrayApp(openSignal, openConfig));
             }
         }
@@ -69,7 +74,7 @@ namespace CandadoApp
                         catch { }
                     }
                 }
-                return first.HasValue && DateTime.Now - first.Value < TimeSpan.FromMinutes(2);
+                return first.HasValue && DateTime.Now - first.Value < TimeSpan.FromMinutes(5);
             }
             catch { return false; }
         }
@@ -138,6 +143,7 @@ namespace CandadoApp
 
         public TrayApp(EventWaitHandle openSignal, bool openConfig)
         {
+            Theme.Apply(settings.ThemeBackground, settings.ThemeAccent); // antes de crear cualquier ventana
             overlay = new ClockOverlay(settings, countdown);
             watcher = new Watcher(settings);
             configForm = new ConfigForm(settings, countdown);
@@ -228,6 +234,8 @@ namespace CandadoApp
             clockToggleItem.Text = settings.ClockVisible ? "Ocultar reloj" : "Mostrar reloj";
             UpdateHotkey();
             UpdateProtectionItem();
+            menu.BackColor = Theme.Card; // por si cambiaron los colores de la interfaz
+            menu.ForeColor = Theme.Text;
 
             overlay.Visible = settings.ClockVisible;
             overlay.ApplySettings();

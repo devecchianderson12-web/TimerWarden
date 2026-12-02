@@ -11,16 +11,92 @@ namespace CandadoApp
 {
     internal static class Theme
     {
-        public static readonly Color Window = Color.FromArgb(31, 32, 41);
-        public static readonly Color Card = Color.FromArgb(42, 43, 54);
-        public static readonly Color Field = Color.FromArgb(53, 54, 66);
-        public static readonly Color FieldHover = Color.FromArgb(63, 64, 78);
-        public static readonly Color Line = Color.FromArgb(46, 47, 58);
-        public static readonly Color Accent = Color.FromArgb(122, 107, 216);
-        public static readonly Color AccentLight = Color.FromArgb(160, 146, 240);
-        public static readonly Color Text = Color.FromArgb(244, 244, 248);
-        public static readonly Color Muted = Color.FromArgb(138, 139, 153);
+        public static readonly Color DefaultWindow = Color.FromArgb(31, 32, 41);
+        public static readonly Color DefaultAccent = Color.FromArgb(122, 107, 216);
+
+        // Colores del tema: se recalculan con Apply a partir del fondo y el acento que elija el usuario.
+        public static Color Window = DefaultWindow;
+        public static Color Card = Color.FromArgb(42, 43, 54);
+        public static Color Field = Color.FromArgb(53, 54, 66);
+        public static Color FieldHover = Color.FromArgb(63, 64, 78);
+        public static Color Line = Color.FromArgb(46, 47, 58);
+        public static Color Accent = DefaultAccent;
+        public static Color AccentLight = Color.FromArgb(160, 146, 240);
+        public static Color Text = Color.FromArgb(244, 244, 248);
+        public static Color Muted = Color.FromArgb(138, 139, 153);
+        public static Color LockFrom = Color.FromArgb(24, 25, 33);  // degradado de las pantallas de bloqueo sin imagen
+        public static Color LockTo = Color.FromArgb(44, 40, 66);
         public static readonly Color Danger = Color.FromArgb(255, 127, 80);
+
+        // 0 = color original. Devuelve qué colores cambiaron (viejo -> nuevo) para repintar lo que ya está creado.
+        public static Dictionary<int, Color> Apply(int background, int accent)
+        {
+            Color[] before = { Window, Card, Field, FieldHover, Line, Accent, AccentLight, Text, Muted };
+
+            Color bg = background == 0 ? DefaultWindow : Color.FromArgb(255, Color.FromArgb(background));
+            Color ac = accent == 0 ? DefaultAccent : Color.FromArgb(255, Color.FromArgb(accent));
+
+            if (bg.ToArgb() == DefaultWindow.ToArgb())
+            {
+                Window = DefaultWindow;
+                Card = Color.FromArgb(42, 43, 54);
+                Field = Color.FromArgb(53, 54, 66);
+                FieldHover = Color.FromArgb(63, 64, 78);
+                Line = Color.FromArgb(46, 47, 58);
+                Text = Color.FromArgb(244, 244, 248);
+                Muted = Color.FromArgb(138, 139, 153);
+            }
+            else
+            {
+                // Fondo claro: las capas se oscurecen y el texto pasa a oscuro para que se siga leyendo.
+                bool light = bg.GetBrightness() > 0.6f;
+                Color toward = light ? Color.Black : Color.White;
+                Window = bg;
+                Card = Mix(bg, toward, 0.05f);
+                Field = Mix(bg, toward, 0.10f);
+                FieldHover = Mix(bg, toward, 0.15f);
+                Line = Mix(bg, toward, 0.07f);
+                Text = light ? Color.FromArgb(28, 28, 34) : Color.FromArgb(244, 244, 248);
+                Muted = Mix(bg, Text, 0.5f);
+            }
+
+            Accent = ac;
+            AccentLight = ac.ToArgb() == DefaultAccent.ToArgb() ? Color.FromArgb(160, 146, 240) : Mix(ac, Color.White, 0.3f);
+
+            bool defaults = bg.ToArgb() == DefaultWindow.ToArgb() && ac.ToArgb() == DefaultAccent.ToArgb();
+            LockFrom = defaults ? Color.FromArgb(24, 25, 33) : Mix(Window, Color.Black, 0.22f);
+            LockTo = defaults ? Color.FromArgb(44, 40, 66) : Mix(Window, Accent, 0.15f);
+
+            Color[] after = { Window, Card, Field, FieldHover, Line, Accent, AccentLight, Text, Muted };
+            Dictionary<int, Color> map = new Dictionary<int, Color>();
+            for (int i = 0; i < before.Length; i++)
+                if (before[i].ToArgb() != after[i].ToArgb() && !map.ContainsKey(before[i].ToArgb()))
+                    map[before[i].ToArgb()] = after[i];
+            return map;
+        }
+
+        public const string NoRecolor = "sin-tema"; // Tag de controles con color propio (muestras del reloj)
+
+        // Cambia en vivo los colores de una ventana ya armada: fondo, texto y el campo Fill de los controles redondeados.
+        public static void Recolor(Control control, Dictionary<int, Color> map)
+        {
+            if (map.Count == 0)
+                return;
+            if (!NoRecolor.Equals(control.Tag))
+            {
+                Color next;
+                if (map.TryGetValue(control.BackColor.ToArgb(), out next))
+                    control.BackColor = next;
+                if (map.TryGetValue(control.ForeColor.ToArgb(), out next))
+                    control.ForeColor = next;
+                System.Reflection.FieldInfo fill = control.GetType().GetField("Fill");
+                if (fill != null && fill.FieldType == typeof(Color) && map.TryGetValue(((Color)fill.GetValue(control)).ToArgb(), out next))
+                    fill.SetValue(control, next);
+            }
+            foreach (Control child in control.Controls)
+                Recolor(child, map);
+            control.Invalidate();
+        }
 
         public const string IconFont = "Segoe MDL2 Assets";
 
