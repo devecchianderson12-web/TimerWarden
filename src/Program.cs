@@ -219,7 +219,7 @@ namespace CandadoApp
             ApplySettings();
             UpdateCountdownItem();
             WarnIfIncomplete();
-            if (openConfig)
+            if (openConfig && !settings.StartMinimized)
                 OpenConfig();
         }
 

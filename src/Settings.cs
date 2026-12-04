@@ -62,6 +62,9 @@ namespace CandadoApp
         public bool ProtectionEnabled = true;
         public bool AllowClose = true;     // muestra la X para cerrar sin la contraseña
 
+        // --- Sistema ---
+        public bool StartMinimized = true; // al abrir el programa queda solo en la bandeja, sin mostrar la ventana
+
         // --- Colores de la interfaz (0 = los originales) ---
         public int ThemeBackground = 0;
         public int ThemeAccent = 0;

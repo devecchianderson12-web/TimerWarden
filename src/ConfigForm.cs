@@ -691,6 +691,8 @@ namespace CandadoApp
             ToggleSwitch startup = Toggle("Iniciar con Windows", Startup.IsEnabled(), Startup.Set);
             FullRow(startup);
 
+            FullRow(Toggle("Iniciar minimizado (solo en la bandeja)", settings.StartMinimized, v => { settings.StartMinimized = v; Changed(); }));
+
             // Colores de la interfaz: fondo y tono de acento (el lila original).
             rowY += 6;
             RoundButton background = ThemeSwatch(settings.ThemeBackground, Theme.DefaultWindow, v => settings.ThemeBackground = v);
